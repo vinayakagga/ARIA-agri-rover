@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ARIA Dashboard</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI';
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            background: #1e293b;
+            margin: 15px;
+            padding: 20px;
+            width: 200px;
+            border-radius: 15px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .safe { color: #22c55e; }
+        .danger { color: #ef4444; }
+    </style>
+</head>
+
+<body>
+
+<h1>🌱 ARIA Smart Dashboard</h1>
+
+<div class="container">
+
+<div class="card">
+    <h3>Gas</h3>
+    <p class="value" id="val-gas">{{ data.gas }}</p>
+</div>
+
+<div class="card">
+    <h3>Light</h3>
+    <p class="value" id="val-light">{{ data.light }} lx</p>
+</div>
+
+<div class="card">
+    <h3>Temperature</h3>
+    <p class="value" id="val-temp">{{ data.temp }} °C</p>
+</div>
+<div class="card">
+    <h3>Humidity</h3>
+    <p class="value" id="val-humidity">{{ data.humidity }} %</p>
+</div>
+
+<div class="card">
+    <h3>Soil</h3>
+    <p class="value" id="val-soil">{{ data.soil }}</p>
+</div>
+
+<div class="card">
+    <h3>Status</h3>
+    <p class="value 
+    {% if data.status != 'SAFE' %} danger {% else %} safe {% endif %}" id="val-status">
+        {{ data.status }}
+    </p>
+</div>
+
+</div>
+
+<!-- AI PLANT STRESS PREDICTOR -->
+<div style="margin:30px auto;max-width:480px;background:#1e293b;border-radius:16px;padding:24px;text-align:left;">
+  <div style="font-size:10px;letter-spacing:2.5px;color:#64748b;margin-bottom:18px;display:flex;align-items:center;gap:8px;">
+    <span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;animation:blink 1.6s infinite;flex-shrink:0;"></span>
+    AI · PLANT STRESS PREDICTOR
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+    <div style="background:#0f172a;border-radius:10px;padding:12px;text-align:center;">
+      <div style="font-size:9px;color:#64748b;letter-spacing:1px;margin-bottom:6px;">TEMP °C</div>
+      <div style="font-size:22px;font-weight:600;" id="ai-temp">{{ data.temp }}</div>
+    </div>
+    <div style="background:#0f172a;border-radius:10px;padding:12px;text-align:center;">
+      <div style="font-size:9px;color:#64748b;letter-spacing:1px;margin-bottom:6px;">HUMIDITY %</div>
+      <div style="font-size:22px;font-weight:600;" id="ai-hum">{{ data.humidity }}</div>
+    </div>
+    <div style="background:#0f172a;border-radius:10px;padding:12px;text-align:center;">
+      <div style="font-size:9px;color:#64748b;letter-spacing:1px;margin-bottom:6px;">SOIL %</div>
+      <div style="font-size:22px;font-weight:600;" id="ai-soil">{{ data.soil }}</div>
+    </div>
+  </div>
+  <button onclick="runPredict()" id="pred-btn"
+    style="width:100%;padding:11px;background:transparent;border:1px solid #334155;border-radius:10px;color:white;font-size:11px;letter-spacing:2px;cursor:pointer;margin-bottom:16px;font-family:Segoe UI;">
+    ↗ PREDICT STRESS LEVEL
+  </button>
+  <div id="pred-result" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <span style="font-size:9px;letter-spacing:2px;color:#64748b;">STRESS LEVEL</span>
+      <span id="pred-badge" style="font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;">—</span>
+    </div>
+    <div style="height:7px;background:#0f172a;border-radius:4px;overflow:hidden;margin-bottom:4px;">
+      <div id="pred-bar" style="height:100%;border-radius:4px;width:0%;transition:width 0.8s ease;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:#475569;letter-spacing:1px;margin-bottom:14px;">
+      <span>NONE</span><span>LOW</span><span>MOD</span><span>HIGH</span><span>CRIT</span>
+    </div>
+    <div id="pred-insight" style="font-size:13px;color:#94a3b8;line-height:1.7;border-left:2px solid #334155;padding-left:12px;margin-bottom:12px;"></div>
+    <div id="pred-factors" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </div>
+</div>
+
+<style>
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+</style>
+
+<script>
+  // Poll live sensor data every 2s — updates cards without page reload
+  setInterval(function() {
+    fetch('/sensordata')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        document.getElementById('val-gas').textContent = d.gas;
+        document.getElementById('val-light').textContent = d.light + ' lx';
+        document.getElementById('val-temp').textContent = d.temp + ' °C';
+        document.getElementById('val-humidity').textContent = d.humidity + ' %';
+        document.getElementById('val-soil').textContent = d.soil;
+        document.getElementById('val-status').textContent = d.status;
+        document.getElementById('val-status').className = 'value ' + (d.status === 'SAFE' ? 'safe' : 'danger');
+        document.getElementById('ai-temp').textContent = d.temp;
+        document.getElementById('ai-hum').textContent = d.humidity;
+        document.getElementById('ai-soil').textContent = d.soil;
+      })
+      .catch(function() {});
+  }, 2000);
+
+  function runPredict() {
+    var btn = document.getElementById('pred-btn');
+    btn.textContent = 'ANALYZING...';
+    btn.disabled = true;
+    document.getElementById('pred-result').style.display = 'block';
+    document.getElementById('pred-insight').textContent = 'Contacting AI...';
+    document.getElementById('pred-factors').innerHTML = '';
+
+    var temp = document.getElementById('ai-temp').textContent;
+    var humidity = document.getElementById('ai-hum').textContent;
+    var soil = document.getElementById('ai-soil').textContent;
+
+    fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ temp: temp, humidity: humidity, soil: soil })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(r) {
+      var colorMap = { NONE:'#22c55e', LOW:'#22c55e', MODERATE:'#f59e0b', HIGH:'#ef4444', CRITICAL:'#dc2626' };
+      var bgMap    = { NONE:'#14532d', LOW:'#14532d', MODERATE:'#451a03', HIGH:'#450a0a', CRITICAL:'#3b0a0a' };
+      var scoreMap = { NONE:5, LOW:22, MODERATE:50, HIGH:74, CRITICAL:94 };
+
+      if (r.error) {
+        document.getElementById('pred-insight').textContent = 'Error: ' + r.error;
+        btn.textContent = '↗ PREDICT STRESS LEVEL';
+        btn.disabled = false;
+        return;
+      }
+
+      var score = r.stressScore || scoreMap[r.stressLevel] || 0;
+      var color = colorMap[r.stressLevel] || '#22c55e';
+
+      document.getElementById('pred-bar').style.width = score + '%';
+      document.getElementById('pred-bar').style.background = color;
+
+      var badge = document.getElementById('pred-badge');
+      badge.textContent = r.stressLevel;
+      badge.style.background = bgMap[r.stressLevel] || '#14532d';
+      badge.style.color = color;
+
+      document.getElementById('pred-insight').textContent = r.insight || '';
+
+      var fc = document.getElementById('pred-factors');
+      fc.innerHTML = '';
+      (r.triggerFactors || []).forEach(function(f) {
+        var tag = document.createElement('span');
+        tag.textContent = f;
+        tag.style.cssText = 'font-size:11px;padding:3px 10px;border-radius:20px;background:#0f172a;color:' + color + ';border:1px solid #334155;letter-spacing:1px;';
+        fc.appendChild(tag);
+      });
+
+      btn.textContent = '↗ PREDICT STRESS LEVEL';
+      btn.disabled = false;
+    })
+    .catch(function(e) {
+      document.getElementById('pred-insight').textContent = 'Error: ' + e.message;
+      btn.textContent = '↗ PREDICT STRESS LEVEL';
+      btn.disabled = false;
+    });
+  }
+</script>
+
+</body>
+</html>
